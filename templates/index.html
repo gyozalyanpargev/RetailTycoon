@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>От ларька до торговой сети — Симулятор бизнеса и учёта</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #162032;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .container { max-width: 1400px; margin: 0 auto; padding: 16px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 18px; margin-bottom: 16px;
+    }
+    .title-block h1 { margin: 0; font-size: 1.35rem; display: flex; align-items: center; gap: 10px; }
+    .badge {
+      font-size: 0.78rem; padding: 3px 10px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16); color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.4); font-weight: 600;
+    }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button {
+      cursor: pointer; border: 1px solid var(--border); background: #273549; color: var(--text);
+      padding: 8px 13px; border-radius: 9px; font-size: 0.86rem; font-weight: 600; transition: 0.15s ease;
+    }
+    button:hover { filter: brightness(1.12); transform: translateY(-1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .btn-primary { background: #0284c7; border-color: #38bdf8; }
+    .btn-green { background: #15803d; border-color: #22c55e; }
+    .btn-amber { background: #b45309; border-color: #f59e0b; }
+    .btn-purple { background: #7e22ce; border-color: #a855f7; }
+    .btn-danger { background: #991b1b; border-color: #ef4444; }
+    .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
+    #toast { display: none; padding: 11px 16px; border-radius: 10px; margin-bottom: 14px; font-weight: 600; border: 1px solid; }
+    .toast-ok { background: rgba(34, 197, 94, 0.15); border-color: var(--green); color: #86efac; }
+    .toast-err { background: rgba(239, 68, 68, 0.16); border-color: var(--red); color: #fca5a5; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+    .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+    .c-green { color: var(--green); }
+    .c-accent { color: var(--accent); }
+    .c-amber { color: var(--amber); }
+    .c-purple { color: #d8b4fe; }
+    .c-red { color: #f87171; }
+    .world-card {
+      background: linear-gradient(180deg, #0c192c 0%, #16263e 68%, #1e293b 68%, #182234 100%);
+      border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px; margin-bottom: 16px;
+      position: relative; overflow: hidden;
+    }
+    .world-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .world-scene { position: relative; min-height: 155px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-around; gap: 18px; padding: 14px 10px 8px; }
+    .building-box {
+      background: rgba(15, 23, 42, 0.85); border: 2px solid var(--accent); border-radius: 12px;
+      padding: 10px 14px; min-width: 210px; text-align: center; position: relative; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+    .building-box.stage-1 { border-color: #f59e0b; }
+    .building-box.stage-2 { border-color: #38bdf8; }
+    .building-box.stage-3 { border-color: #22c55e; }
+    .building-roof { font-size: 1.7rem; margin-bottom: 2px; }
+    .building-title { font-weight: 700; font-size: 0.92rem; }
+    .building-meta { font-size: 0.76rem; color: var(--muted); }
+    .actor-lane {
+      width: 100%; height: 36px; position: relative; margin-top: 6px;
+      border-top: 1px dashed rgba(148, 163, 184, 0.3); display: flex; align-items: center; justify-content: space-between;
+      font-size: 0.82rem; color: var(--muted);
+    }
+    .sprite {
+      position: absolute; font-size: 1.15rem; animation: walkAcross 2.2s ease-in-out forwards; pointer-events: none;
+      white-space: nowrap; background: rgba(15, 23, 42, 0.88); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border);
+    }
+    @keyframes walkAcross {
+      0% { left: 2%; opacity: 0; transform: translateY(4px); }
+      20% { opacity: 1; transform: translateY(0); }
+      80% { opacity: 1; }
+      100% { left: 78%; opacity: 0; transform: translateY(-6px); }
+    }
+    .grid-2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; margin-bottom: 16px; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 15px 17px; margin-bottom: 16px; }
+    .card h2 { margin: 0 0 10px; font-size: 1.05rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .formula-box { background: var(--panel-2); border: 1px dashed var(--border); border-radius: 10px; padding: 10px 12px; font-size: 0.82rem; color: #cbd5e1; margin-top: 10px; }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    input, select { background: #0f172a; border: 1px solid var(--border); color: var(--text); padding: 7px 10px; border-radius: 8px; font-size: 0.85rem; }
+    input[type="number"] { width: 78px; }
+    .table-wrap { overflow-x: auto; max-height: 440px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th { position: sticky; top: 0; background: #162032; color: var(--muted); text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); font-weight: 600; z-index: 2; }
+    td { padding: 8px 10px; border-bottom: 1px solid rgba(51, 65, 85, 0.55); vertical-align: middle; }
+    tr:hover td { background: rgba(56, 189, 248, 0.05); }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; }
+    .pill-sale { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+    .pill-buy { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+    .pill-auto { background: rgba(168, 85, 247, 0.22); color: #e9d5ff; }
+    .pill-rej { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .pill-draw { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+    .pill-upg { background: rgba(236, 72, 153, 0.22); color: #f9a8d4; }
+    .reconcile-box { display: none; margin-top: 12px; margin-bottom: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--green); background: rgba(34, 197, 94, 0.1); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-block">
+        <h1>🏪 От ларька до торговой сети <span id="stageBadge" class="badge">Этап 1</span> <span id="dayBadge" class="badge">День 1</span></h1>
+      </div>
+      <div class="header-actions">
+        <button class="btn-primary" onclick="simulate(1)">▶ +1 день</button>
+        <button class="btn-primary" onclick="simulate(7)">⏩ +7 дней</button>
+        <button class="btn-primary" onclick="simulate(30)">🚀 +30 дней</button>
+        <button class="btn-green" onclick="runReconcile()">✔ Сверить итоги</button>
+        <button class="btn-amber" onclick="resetAdaptation()">↺ Сброс адаптации</button>
+        <button class="btn-danger" onclick="resetGame()">🗑 Сброс игры</button>
+      </div>
+    </header>
+
+    <div id="toast"></div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Касса бизнеса</div>
+        <div id="kpiCash" class="kpi-val c-accent">0 ₽</div>
+        <div class="kpi-sub">Доступно для закупок и роста</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Личный кошелёк игрока</div>
+        <div id="kpiOwner" class="kpi-val c-purple">0 ₽</div>
+        <div class="kpi-sub">Выведено себе (отдельно от кассы)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Выручка от продаж</div>
+        <div id="kpiRevenue" class="kpi-val c-green">0 ₽</div>
+        <div class="kpi-sub">Все розничные продажи</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Расходы бизнеса</div>
+        <div id="kpiExpenses" class="kpi-val c-amber">0 ₽</div>
+        <div id="kpiExpensesSub" class="kpi-sub">Закупки + развитие</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Операционная прибыль</div>
+        <div id="kpiProfit" class="kpi-val">0 ₽</div>
+        <div class="kpi-sub">Выручка − закупки − развитие</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Товарный запас</div>
+        <div id="kpiStock" class="kpi-val">0 шт.</div>
+        <div id="kpiStockVal" class="kpi-sub">Себестоимость: 0 ₽</div>
+      </div>
+    </div>
+    <div class="world-card">
+      <div class="world-top">
+        <div>
+          <strong id="worldTitle">Торговая точка</strong>
+          <span id="worldHint" style="color: var(--muted); font-size: 0.84rem; margin-left: 8px;">Покупатели приходят за товарами, фургоны привозят партии</span>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <span style="font-size:0.82rem; color:var(--muted);">Активный магазин:</span>
+          <select id="storeFilter" onchange="loadState()"></select>
+        </div>
+      </div>
+      <div id="worldBuildings" class="world-scene"></div>
+      <div id="actorLane" class="actor-lane">
+        <span>🚶 Поток покупателей и 🚚 логистика поставок</span>
+        <span id="laneStatus">Ожидание операций...</span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>📈 Развитие бизнеса и переход между этапами</h2>
+        <div id="stageDetails" style="font-size:0.88rem; margin-bottom:10px;"></div>
+        <div class="controls-row">
+          <button id="btnUpgrade" class="btn-green" onclick="upgradeStage()">⬆ Перейти на следующий этап</button>
+          <button id="btnBranch" class="btn-purple" style="display:none;" onclick="openBranch()">🏬 Открыть новый филиал</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>💰 Вывод прибыли себе и правила расчёта</h2>
+        <div class="controls-row">
+          <input type="number" id="drawAmount" value="2000" min="100" step="100" style="width:130px;" />
+          <button class="btn-amber" onclick="withdrawOwner()">Забрать деньги себе</button>
+        </div>
+        <div class="formula-box">
+          <strong>Как считаются итоги (без смешивания с личными деньгами):</strong><br/>
+          • <b>Операционная прибыль</b> = Выручка от продаж − Расходы на закупки − Расходы на расширение.<br/>
+          • <b>Касса бизнеса</b> = Стартовый капитал + Операционная прибыль − Выведено игроком себе.<br/>
+          • Деньги, которые игрок забрал себе, не считаются расходом магазина и хранятся в личном кошельке.
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>📦 Товары, цены, адаптация спроса и правила автоматизации</span>
+        <input type="text" id="productSearch" placeholder="🔍 Поиск товара по названию или SKU..." oninput="renderInventoryTable()" style="width:270px;" />
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Магазин</th>
+              <th>SKU / Товар</th>
+              <th>Закуп / Розница (₽)</th>
+              <th>Остаток</th>
+              <th>Адаптация спроса (накопленные данные)</th>
+              <th>Ручная торговля</th>
+              <th>Правило автозаказа</th>
+            </tr>
+          </thead>
+          <tbody id="inventoryBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>🧾 Журнал операций (с историей изменения остатков и кассы)</span>
+        <span id="txCounter" class="badge">Всего: 0</span>
+      </h2>
+      <div class="controls-row">
+        <input type="text" id="txSearch" placeholder="🔍 Поиск по товару, магазину или заметке..." oninput="loadState()" style="width:280px;" />
+        <select id="txTypeFilter" onchange="loadState()">
+          <option value="ALL">Все типы операций</option>
+          <option value="SALE">Продажи (SALE)</option>
+          <option value="PURCHASE">Ручные закупки (PURCHASE)</option>
+          <option value="AUTO_PURCHASE">Автозакупки (AUTO_PURCHASE)</option>
+          <option value="AUTO_REJECTED">Отказы автозаказа (нехватка денег)</option>
+          <option value="OWNER_DRAW">Вывод денег игроку (OWNER_DRAW)</option>
+          <option value="UPGRADE">Развитие / филиалы (UPGRADE)</option>
+        </select>
+        <button class="btn-green" onclick="runReconcile()">✔ Сверить итоги с записями</button>
+      </div>
+      <div id="reconcileBox" class="reconcile-box"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>День</th>
+              <th>Тип</th>
+              <th>Магазин</th>
+              <th>Товар</th>
+              <th>Кол-во</th>
+              <th>Сумма (₽)</th>
+              <th>Остаток (было → стало)</th>
+              <th>Касса (было → стало)</th>
+              <th>Детали</th>
+            </tr>
+          </thead>
+          <tbody id="txBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+    <script>
+    let latestState = null;
+    const fmt = n => Number(n || 0).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₽';
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = isError ? 'toast-err' : 'toast-ok';
+      el.style.display = 'block';
+      clearTimeout(window._t);
+      window._t = setTimeout(() => { el.style.display = 'none'; }, 5000);
+    }
+
+    function spawnActor(text) {
+      const lane = document.getElementById('actorLane');
+      const sp = document.createElement('span');
+      sp.className = 'sprite';
+      sp.textContent = text;
+      lane.appendChild(sp);
+      document.getElementById('laneStatus').textContent = text;
+      setTimeout(() => sp.remove(), 2200);
+    }
+
+    async function apiPost(url, body = {}) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Ошибка операции');
+      return data;
+    }
+    async function loadState() {
+      const params = new URLSearchParams({
+        tx_type: document.getElementById('txTypeFilter').value || 'ALL',
+        search: document.getElementById('txSearch').value || '',
+        limit: '150'
+      });
+      const sid = document.getElementById('storeFilter').value;
+      if (sid) params.set('store_id', sid);
+      const res = await fetch('/api/state?' + params.toString());
+      latestState = await res.json();
+      renderAll(latestState);
+    }
+
+
+    function renderAll(data) {
+      const g = data.game;
+      document.getElementById('stageBadge').textContent = g.stage_info.name;
+      document.getElementById('dayBadge').textContent = `День ${g.day}`;
+      document.getElementById('kpiCash').textContent = fmt(g.cash);
+      document.getElementById('kpiOwner').textContent = fmt(g.owner_wallet);
+      document.getElementById('kpiRevenue').textContent = fmt(g.total_revenue);
+      const totalExp = g.total_purchase_cost + g.total_upgrade_cost;
+      document.getElementById('kpiExpenses').textContent = fmt(totalExp);
+      document.getElementById('kpiExpensesSub').textContent = `Закупки: ${fmt(g.total_purchase_cost)} | Рост: ${fmt(g.total_upgrade_cost)}`;
+      const profEl = document.getElementById('kpiProfit');
+      profEl.textContent = fmt(g.operating_profit);
+      profEl.className = 'kpi-val ' + (g.operating_profit >= 0 ? 'c-green' : 'c-red');
+      document.getElementById('kpiStock').textContent = `${g.total_stock_units} шт.`;
+      document.getElementById('kpiStockVal').textContent = `В закупке: ${fmt(g.total_stock_value)}`;
+
+      const sel = document.getElementById('storeFilter');
+      const prevVal = sel.value;
+      sel.innerHTML = `<option value="">Все магазины (${data.stores.length})</option>` +
+        data.stores.map(s => `<option value="${s.id}">${s.name} (${s.district})</option>`).join('');
+      sel.value = prevVal;
+
+      document.getElementById('worldBuildings').innerHTML = data.stores.map(s => {
+        const icon = g.stage === 1 ? '🛖' : (g.stage === 2 ? '🏪' : '🏬');
+        return `<div class="building-box stage-${g.stage}">
+          <div class="building-roof">${icon}</div>
+          <div class="building-title">${s.name}</div>
+          <div class="building-meta">${s.district} • Трафик ×${s.traffic_multiplier.toFixed(2)}</div>
+        </div>`;
+      }).join('');
+
+      const st = g.stage_info;
+      const stageDiv = document.getElementById('stageDetails');
+      const btnUpg = document.getElementById('btnUpgrade');
+      const btnBr = document.getElementById('btnBranch');
+      if (st.next_stage) {
+        stageDiv.innerHTML = `<div><strong>Текущий статус:</strong> ${st.name}</div>
+          <div><strong>Следующая цель:</strong> ${st.next_name}</div>
+          <div style="color:#cbd5e1;margin-top:4px;">${st.description}</div>
+          <div style="color:var(--amber);margin-top:6px;">Условия: выручка ≥ <b>${st.min_revenue.toLocaleString('ru-RU')} ₽</b> (сейчас ${g.total_revenue.toFixed(0)} ₽) и в кассе ≥ <b>${st.upgrade_cost.toLocaleString('ru-RU')} ₽</b>.</div>`;
+        btnUpg.style.display = 'inline-block';
+        btnUpg.textContent = `⬆ Открыть «${st.next_name}» (${st.upgrade_cost.toLocaleString('ru-RU')} ₽)`;
+        btnBr.style.display = 'none';
+      } else {
+        stageDiv.innerHTML = `<div><strong>Текущий статус:</strong> ${st.name} (точек: ${data.stores.length})</div><div style="color:#cbd5e1;">${st.description}</div>`;
+        btnUpg.style.display = 'none';
+        if (g.next_branch) {
+          btnBr.style.display = 'inline-block';
+          btnBr.textContent = `🏬 Открыть ${g.next_branch.name} (${g.next_branch.cost.toLocaleString('ru-RU')} ₽)`;
+        } else {
+          btnBr.style.display = 'none';
+        }
+      }
+      renderInventoryTable();
+      renderTransactionsTable(data.transactions);
+    }
+
+    function renderInventoryTable() {
+      if (!latestState) return;
+      const q = document.getElementById('productSearch').value.trim().toLowerCase();
+      const rows = latestState.inventories.filter(i => !q || i.product_name.toLowerCase().includes(q) || i.sku.toLowerCase().includes(q));
+      document.getElementById('inventoryBody').innerHTML = rows.map(i => {
+        const icon = i.demand_trend === 'up' ? '📈' : (i.demand_trend === 'down' ? '📉' : '➡️');
+        const col = i.quantity === 0 ? 'c-red' : (i.quantity < i.reorder_threshold ? 'c-amber' : 'c-green');
+        return `<tr>
+          <td><strong>${i.store_name}</strong></td>
+          <td><span class="badge">${i.sku}</span> <strong>${i.product_name}</strong><br/><span style="font-size:0.75rem;color:var(--muted);">${i.category}</span></td>
+          <td>Закуп: <b>${i.base_cost} ₽</b><br/>Розница: <input type="number" id="price_${i.id}" value="${i.retail_price}" min="1" style="width:70px;padding:3px 5px;" /> ₽</td>
+          <td class="${col}" style="font-weight:700;">${i.quantity} шт.</td>
+          <td>${icon} <b>×${i.demand_multiplier.toFixed(2)}</b><br/><span style="font-size:0.75rem;color:var(--muted);">${i.adaptation_note}</span></td>
+          <td>
+            <input type="number" id="qty_${i.id}" value="5" min="1" style="width:52px;padding:4px;" />
+            <button class="btn-primary btn-sm" onclick="buyItem(${i.store_id},'${i.sku}',${i.id})">+ Купить</button>
+            <button class="btn-green btn-sm" onclick="sellItem(${i.store_id},'${i.sku}',${i.id})">$ Продать</button>
+          </td>
+          <td style="font-size:0.78rem;">
+            <label><input type="checkbox" id="auto_${i.id}" ${i.auto_enabled ? 'checked' : ''} /> Авто</label>
+            &lt;<input type="number" id="thr_${i.id}" value="${i.reorder_threshold}" min="0" style="width:46px;padding:3px;" />
+            →+<input type="number" id="rqty_${i.id}" value="${i.reorder_qty}" min="1" style="width:48px;padding:3px;" />
+            <button class="btn-sm" onclick="saveSettings(${i.id})">💾</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderTransactionsTable(txBlock) {
+      document.getElementById('txCounter').textContent = `Показано: ${txBlock.items.length} из ${txBlock.total_count}`;
+      const map = { SALE:['Продажа','pill-sale'], PURCHASE:['Закупка','pill-buy'], AUTO_PURCHASE:['Автозаказ','pill-auto'], AUTO_REJECTED:['Отказ авто','pill-rej'], OWNER_DRAW:['Вывод себе','pill-draw'], UPGRADE:['Развитие','pill-upg'], INIT:['Старт','pill-buy'], INIT_STOCK:['Выкладка','pill-buy'] };
+      document.getElementById('txBody').innerHTML = txBlock.items.map(t => {
+        const [lbl, cls] = map[t.tx_type] || [t.tx_type, 'pill-buy'];
+        const st = (t.stock_before !== null && t.stock_after !== null) ? `${t.stock_before} → <b>${t.stock_after} шт.</b>` : '—';
+        return `<tr>
+          <td>${t.id}</td><td>День ${t.day}</td><td><span class="pill ${cls}">${lbl}</span></td>
+          <td>${t.store_name}</td><td>${t.product_name}</td><td>${t.quantity > 0 ? t.quantity + ' шт.' : '—'}</td>
+          <td class="${t.amount > 0 ? 'c-green' : (t.amount < 0 ? 'c-amber' : '')}"><b>${t.amount >= 0 ? '+' : ''}${t.amount.toFixed(2)} ₽</b></td>
+          <td>${st}</td><td>${t.cash_before.toFixed(0)} → <b>${t.cash_after.toFixed(0)} ₽</b></td>
+          <td style="font-size:0.78rem;color:var(--muted);">${t.note}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function buyItem(s, sku, id) { try { const r = await apiPost('/api/purchase',{store_id:s,product_sku:sku,quantity:+document.getElementById('qty_'+id).value}); spawnActor(`🚚 Поставка ${sku}`); showToast(r.message); loadState(); } catch(e){ showToast(e.message,true); } }
+    async function sellItem(s, sku, id) { try { const r = await apiPost('/api/sell',{store_id:s,product_sku:sku,quantity:+document.getElementById('qty_'+id).value}); spawnActor(`🚶 Продажа ${sku}`); showToast(r.message); loadState(); } catch(e){ showToast(e.message,true); } }
+    async function saveSettings(id) { try { const r = await apiPost('/api/inventory/settings',{inventory_id:id,retail_price:+document.getElementById('price_'+id).value,auto_enabled:document.getElementById('auto_'+id).checked,reorder_threshold:+document.getElementById('thr_'+id).value,reorder_qty:+document.getElementById('rqty_'+id).value}); showToast(r.message); loadState(); } catch(e){ showToast(e.message,true); } }
+    async function withdrawOwner() { try { const r = await apiPost('/api/owner/draw',{amount:+document.getElementById('drawAmount').value}); showToast(r.message); loadState(); } catch(e){ showToast(e.message,true); } }
+    async function upgradeStage() { try { const r = await apiPost('/api/upgrade'); spawnActor('🎉 Новый этап!'); showToast(r.message); loadState(); } catch(e){ showToast(e.message,true); } }
+    async function openBranch() { try { const r = await apiPost('/api/branch/open'); spawnActor('🏬 Новый филиал!'); showToast(r.message); loadState(); } catch(e){ showToast(e.message,true); } }
+    async function simulate(days) { try { const r = await apiPost('/api/simulate',{days}); spawnActor(`🚶 Поток (${days} дн.): ${r.units_sold} ед.`); showToast(r.message); loadState(); } catch(e){ showToast(e.message,true); } }
+    async function resetAdaptation() { const r = await apiPost('/api/adaptation/reset'); showToast(r.message); loadState(); }
+    async function resetGame() { if(confirm('Сбросить игру?')){ const r = await apiPost('/api/game/reset'); showToast(r.message); loadState(); } }
+    async function runReconcile() {
+      const d = await (await fetch('/api/reconcile')).json();
+      const b = document.getElementById('reconcileBox');
+      b.style.display = 'block';
+      b.style.borderColor = d.balanced ? 'var(--green)' : 'var(--red)';
+      b.innerHTML = `<strong>${d.balanced ? '✅ Сверка пройдена: расхождений нет!' : '❌ Расхождение!'}</strong> (операций: ${d.transactions_checked})<br/>${d.formula}<br/>Касса: <b>${fmt(d.actual_cash)}</b> | Разница: <b>${fmt(d.cash_diff)}</b> | Ошибок остатков: <b>${d.stock_mismatches.length}</b>`;
+    }
+    loadState();
+  </script>
+</body>
+</html>
