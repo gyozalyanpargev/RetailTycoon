@@ -3,7 +3,8 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-
+from pathlib import Path
+import uvicorn
 from app.database import Base, engine, get_db
 from app.models import GameState, Store, Product, Inventory, Transaction
 from app.engine import (
@@ -25,7 +26,9 @@ from app.engine import (
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="От ларька до торговой сети")
-templates = Jinja2Templates(directory="templates")
+BASE_DIR = Path(__file__).resolve().parent.parent
+templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+
 
 
 class TradeRequest(BaseModel):
@@ -269,3 +272,5 @@ def api_reset_adaptation(db: Session = Depends(get_db)):
 def api_reset_game(db: Session = Depends(get_db)):
     reset_full_game(db)
     return {"ok": True, "message": "Игра сброшена в начальное состояние ларька."}
+if __name__ == "__main__":
+    uvicorn.run(app, host="127.0.0.1", port=8000)
