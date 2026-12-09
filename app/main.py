@@ -1,12 +1,17 @@
 from fastapi import FastAPI, Depends, HTTPException, Request, Query
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from pathlib import Path
 import uvicorn
 from app.database import Base, engine, get_db
 from app.models import GameState, Store, Product, Inventory, Transaction
+from app.schemas import (
+    TradeRequest,
+    InventorySettingsRequest,
+    OwnerDrawRequest,
+    SimulateRequest,
+)
 from app.engine import (
     STAGE_REQUIREMENTS,
     BRANCH_TEMPLATES,
@@ -28,29 +33,6 @@ Base.metadata.create_all(bind=engine)
 app = FastAPI(title="От ларька до торговой сети")
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
-
-
-
-class TradeRequest(BaseModel):
-    store_id: int
-    product_sku: str
-    quantity: int
-
-
-class InventorySettingsRequest(BaseModel):
-    inventory_id: int
-    retail_price: float
-    auto_enabled: bool
-    reorder_threshold: int
-    reorder_qty: int
-
-
-class OwnerDrawRequest(BaseModel):
-    amount: float
-
-
-class SimulateRequest(BaseModel):
-    days: int = 1
 
 
 @app.get("/", response_class=HTMLResponse)
